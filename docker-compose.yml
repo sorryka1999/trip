@@ -1,0 +1,38 @@
+services:
+
+  postgres:
+    image: postgres:13
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${POSTGRES_EXPOSE_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $POSTGRES_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  out:
+    build:
+      context: .
+      args:
+        - SERVER_PORT=${SERVER_PORT}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - .env
+    ports:
+      - "${SERVER_PORT}:${SERVER_PORT}"
+    volumes:
+      - files_data:/app/files
+      - logs_data:/app/logs
+
+volumes:
+  postgres_data:
+  files_data:
+  logs_data:
